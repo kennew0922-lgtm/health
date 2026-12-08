@@ -19,7 +19,7 @@
             background-image: url("https://socrarius-tool.com/launcher/health.webp");
             color: #e0f7ff;
             font-family: 'Consolas', 'Helvetica Neue', Arial, sans-serif;
-            margin: 0;
+            margin: -20px;
             padding: 20px;
             overflow-x: hidden;
         }
@@ -54,6 +54,19 @@
             color: #00f2fe;
             padding: 8px 15px;
             margin: 25px 0 15px 0;
+            font-size: 11px;
+            font-weight: bold;
+            border-left: 4px solid #00f2fe;
+            letter-spacing: 2px;
+            box-shadow: inset 0 0 10px rgba(0, 242, 254, 0.2);
+        }
+
+        /* 🌸 セクションタイトル */
+        .section-titles {
+            background: #000;
+            color: #00f2fe;
+            padding: 8px 15px;
+            margin: -25px 0 15px 0;/*💫無理やり調整💫*/
             font-size: 11px;
             font-weight: bold;
             border-left: 4px solid #00f2fe;
@@ -144,7 +157,7 @@
         }
 
         .ecg-date {
-            font-size: 11px;
+            font-size: 12px;
             color: rgba(220, 235, 255, 0.65);
         }
 
@@ -153,14 +166,14 @@
             flex-wrap: wrap;
             align-items: center;
             gap: 8px;
-            font-size: 11px;
+            font-size: 12px;
             color: #ff4b6e;
             margin-top: 3px;
         }
 
         .ecg-range-pill {
             color: #9be7ff;
-            font-size: 10px;
+            font-size: 12px;
             background: rgba(0, 242, 254, 0.08);
             padding: 1px 6px;
             border-radius: 4px;
@@ -249,13 +262,13 @@
         }
 
         .weight-target {
-            font-size: 10px;
+            font-size: 14px;
             color: rgba(220, 235, 255, 0.65);
             margin-left: 6px;
         }
 
         .weight-cal-info {
-            font-size: 10px;
+            font-size: 14px;
             color: #ffaa00;
             margin-top: 3px;
         }
@@ -312,7 +325,7 @@
         }
 
         .weight-bar-day {
-            font-size: 9px;
+            font-size: 11px;
             color: rgba(220, 235, 255, 0.6);
             margin-top: 4px;
         }
@@ -351,7 +364,7 @@
         }
 
         .sleep-note {
-            font-size: 10px;
+            font-size: 14px;
             color: rgba(220, 235, 255, 0.7);
         }
 
@@ -400,7 +413,7 @@
         }
 
         .sleep-bar-day {
-            font-size: 9px;
+            font-size: 12px;
             color: rgba(220, 235, 255, 0.6);
             margin-top: 4px;
         }
@@ -477,9 +490,23 @@
         .sao-link-box .sao-movie-content {
             pointer-events: none;
         }
+
+        /*🌸心拍数動画に🌸*/
+        .ecg-anim-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        border-radius: 5px;
+}
     </style>
 </head>
 <body>
+
+    <div class="container">
+    <!-- 🌸 一番上の測定日数表示 -->
+    <div class="section-title">MEASURED DAYS</div>
+    <div id="measured-days-container"></div>
 
     <div class="system-banner">
         <span>HEALTH CHECK SYSTEM // LIVE</span>
@@ -488,7 +515,7 @@
 
     <div class="container">
         <!-- 🌸 アクティブエネルギー＆移動/歩数セクション -->
-        <div class="section-title">ACTIVE ENERGY & MOVEMENT LOG</div>
+        <div class="section-titles">ACTIVE ENERGY & MOVEMENT LOG</div>
         <div id="weight-list-container"></div>
 
         <!-- 🌸 睡眠セクション -->
@@ -623,6 +650,28 @@
         }).filter(r => r.date !== "");
     }
 
+    //測定日追加
+    function renderMeasuredDays(records) {
+    const container = document.getElementById("measured-days-container");
+    if (!container) return;
+
+    const measuredCount = records.filter(r =>
+        [r.avgHr, r.minHr, r.maxHr, r.steps, r.distanceM, r.exerciseMin, r.activeKcal, r.sleepMin]
+            .some(v => v !== null)
+    ).length;
+
+    const firstDate = records.length > 0 ? records[0].date : "-";
+    const lastDate = records.length > 0 ? records[records.length - 1].date : "-";
+
+    container.innerHTML = `
+        <div class="image-display-box" style="height: auto; height: 54px;">
+            <div class="ecg-header">
+                <span style="font-size: 16px; color: #ffaa00; font-weight: bold;">測定日数: <span style="font-size: 14px; color: #FFFFFF; font-weight: bold;">${firstDate} 〜 ${lastDate}</span>
+            </div>
+        </div>
+    `;
+    }
+
     // 🌸 アクティブエネルギー＆歩数/距離BOX描画（直近7日分）
     function renderEnergyAndMovement(records) {
         const container = document.getElementById("weight-list-container");
@@ -669,7 +718,7 @@
                 <div>
                     <div class="ecg-header">
                         <span>ACTIVE ENERGY (LATEST)</span>
-                        <span class="ecg-date">${dateRangeText}</span>
+                        <!--<span class="ecg-date">${dateRangeText}</span>-->
                     </div>
                     <div class="weight-sub-info">
                         <div class="weight-main-val">
@@ -678,7 +727,7 @@
                             <span class="weight-target">(7日平均: ${avgKcal} kcal/日 / 運動 ${totalEx}分)</span>
                         </div>
                         <div class="weight-cal-info">
-                            👣 7日合計: ${totalSteps.toLocaleString()} 歩 / ${totalDist.toLocaleString()} m
+                            🏃‍♂️🏊 7日合計: ${totalSteps.toLocaleString()} 歩 / ${totalDist.toLocaleString()} m
                         </div>
                     </div>
                 </div>
@@ -730,7 +779,7 @@
                 <div>
                     <div class="ecg-header">
                         <span>SLEEP DURATION</span>
-                        <span class="ecg-date">${dateRangeText}</span>
+                        <!--<span class="ecg-date">${dateRangeText}</span>-->
                     </div>
                     <div class="sleep-sub-info">
                         <div class="sleep-main-val">
@@ -748,44 +797,59 @@
         `;
     }
 
-    // 🌸 心拍数BOX描画（直近3日分を新しい順に表示）
-    function renderHeartRateCsv(records) {
-        const container = document.getElementById("ecg-list-container");
-        if (!container) return;
+const HIGH_HR_IMAGE = "./High_heart_rate.webp";
+const NORMAL_HR_IMAGE = "./Normal_heart_rate.webp";
+const NOT_MEASURED = "./not_measured.webp";
 
-        const targetRecords = records.slice(-3).reverse();
-        container.innerHTML = "";
+function renderHeartRateCsv(records) {
+    const container = document.getElementById("ecg-list-container");
+    if (!container) return;
 
-        targetRecords.forEach(r => {
-            const bpm = r.avgHr ?? 0;
-            const pattern = bpm >= 115 ? ECG_PATTERNS[2] : ECG_PATTERNS[1];
-            const minText = r.minHr !== null ? r.minHr : "-";
-            const maxText = r.maxHr !== null ? r.maxHr : "-";
-            const avgText = r.avgHr !== null ? `${r.avgHr} bpm` : "未計測";
+    const targetRecords = records.slice(-7).reverse();
+    container.innerHTML = "";
 
-            const box = document.createElement("div");
-            box.className = "image-display-box";
-            box.innerHTML = `
-                <div>
-                    <div class="ecg-header">
-                        <span>${pattern.label}</span>
-                        <span class="ecg-date">${r.date}</span>
-                    </div>
-                    <div class="ecg-sub">
-                        <span><span class="ecg-heart-icon">❤️</span> 平均: ${avgText}</span>
-                        <span class="ecg-range-pill">MIN ${minText} / MAX ${maxText}</span>
-                    </div>
-                </div>
-                <div class="ecg-graph-container">
-                    <div class="ecg-grid"></div>
-                    <svg class="ecg-svg" viewBox="0 0 360 85" preserveAspectRatio="none">
-                        <path class="ecg-path" d="${pattern.path}" />
-                    </svg>
-                </div>
-            `;
-            container.appendChild(box);
-        });
+    targetRecords.forEach(r => {
+    const isUnmeasured = r.avgHr === null;
+    const bpm = r.avgHr ?? 0;
+    const isHighHr = !isUnmeasured && bpm >= 115;
+
+    let imgSrc = NORMAL_HR_IMAGE;
+    let statusLabel = "通常心拍";
+
+    if (isUnmeasured) {
+        imgSrc = NOT_MEASURED;
+        statusLabel = "未計測";
+    } else if (isHighHr) {
+        imgSrc = HIGH_HR_IMAGE;
+        statusLabel = "高心拍数";
     }
+
+    const minText = r.minHr !== null ? r.minHr : "-";
+    const maxText = r.maxHr !== null ? r.maxHr : "-";
+    const avgText = !isUnmeasured ? `${r.avgHr} bpm` : "未計測";
+
+    const box = document.createElement("div");
+    box.className = "image-display-box";
+    box.innerHTML = `
+        <div>
+            <div class="ecg-header">
+                <span>${statusLabel}</span>
+                <!--<span class="ecg-date">${r.date}</span>-->
+            </div>
+            <div class="ecg-sub">
+                <span><span class="ecg-heart-icon">❤️</span> 平均: ${avgText}</span>
+            </div>
+            <div class="ecg-sub">
+                <span class="ecg-range-pill" style="padding-left: 24px;">MIN ${minText} / MAX ${maxText}</span>
+            </div>
+        </div>
+        <div class="ecg-graph-container">
+            <img src="${imgSrc}" alt="${statusLabel}" class="ecg-anim-img">
+        </div>
+    `;
+    container.appendChild(box);
+});
+}
 
     // 🌸 メインのロード＆描画処理
     async function initHealthSystem() {
@@ -805,6 +869,7 @@
         }
 
         const records = parseHealthCsv(csvText);
+        renderMeasuredDays(records);
         renderEnergyAndMovement(records);
         renderSleepCsv(records);
         renderHeartRateCsv(records);
