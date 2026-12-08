@@ -5,14 +5,14 @@
 
     <!-- 1. 音源の配置（IDをユニークにする） -->
     <audio id="click" preload="auto">
-    <source src="https://socrarius-tool.com/launcher/magic20.mp3" type="audio/mp3">
+        <source src="https://socrarius-tool.com/launcher/magic20.mp3" type="audio/mp3">
     </audio>
     <audio id="magic" preload="auto">
-    <source src="https://socrarius-tool.com/launcher/magic22.mp3" type="audio/mp3">
+        <source src="https://socrarius-tool.com/launcher/magic22.mp3" type="audio/mp3">
     </audio>
 
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>HEALTH CHECK SYSTEM</title>
+    <title>HEALTH CHECK SYSTEM // LIVE CSV</title>
     <style>
         body {
             background-color: #010b04;
@@ -29,14 +29,23 @@
             position: fixed;
             top: 0; left: 0; width: 100%;
             height: 40px;
-            background: rgba(0, 35, 76, 1);
+            background: rgba(0, 35, 76, 0.95);
             display: flex;
             align-items: center;
-            padding-left: 20px;
-            font-size: 14px;
+            justify-content: space-between;
+            padding: 0 20px;
+            font-size: 13px;
             letter-spacing: 2px;
             z-index: 100;
             backdrop-filter: blur(5px);
+            box-sizing: border-box;
+            border-bottom: 1px solid rgba(0, 242, 254, 0.3);
+        }
+
+        .csv-status {
+            font-size: 11px;
+            color: #00f2fe;
+            letter-spacing: 1px;
         }
 
         /* 🌸 セクションタイトル */
@@ -52,12 +61,12 @@
             box-shadow: inset 0 0 10px rgba(0, 242, 254, 0.2);
         }
 
-        /* 🌸 セクションタイトル */
-        .ｍedication-title {
+        /* 🌸 サブセクションタイトル（元 .ｍedication-title の半角英字統一） */
+        .medication-title {
             background: #000;
             color: #00f2fe;
             padding: 8px 15px;
-            margin: -20px 40px 15px 20px;
+            margin: 10px 20px 15px 20px;
             font-size: 11px;
             font-weight: bold;
             border-left: 4px solid #00f2fe;
@@ -69,33 +78,28 @@
         .container {
             max-width: 950px;
             margin: 0 auto;
-            padding-top: 20px; 
+            padding-top: 36px;
             padding-left: 20px;
             padding-right: 20px;
-            padding-bottom: 40px;
-        }
-
-        .banner-img {
-            width: 100%;
-            height: auto;
-            border-radius: 4px;
+            padding-bottom: 20px;
         }
 
         /* カスタムスクロールバー */
         ::-webkit-scrollbar { width: 5px; }
         ::-webkit-scrollbar-thumb { background: #345485; }
 
-        /* 🌸 控えめでスタイリッシュな画像ディスプレイBOX（心電図用） */
+        /* 🌸 サイバーディスプレイBOX共通 */
         .image-display-box {
             position: relative;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
-            width: 380px;
-            height: 160px;
+            width: 100%;
+            max-width: 420px;
+            height: 175px;
             margin: 10px 0;
             padding: 12px;
-            background: rgba(10, 15, 25, 0.85);
+            background: rgba(10, 15, 25, 0.88);
             border: 1px solid rgba(0, 242, 254, 0.25);
             border-radius: 8px;
             box-shadow: 0 0 15px rgba(0, 242, 254, 0.08), inset 0 0 10px rgba(0, 0, 0, 0.5);
@@ -108,7 +112,6 @@
             box-shadow: 0 0 20px rgba(0, 242, 254, 0.2), inset 0 0 10px rgba(0, 0, 0, 0.5);
         }
 
-        /* 四隅の近未来風コーナーアクセント */
         .image-display-box::before,
         .image-display-box::after {
             content: '';
@@ -130,7 +133,7 @@
             border-width: 0 2px 2px 0;
         }
 
-        /* 🌸 心電図（ECG）UIパーツスタイル */
+        /* 🌸 心拍・アクティビティUIパーツ */
         .ecg-header {
             display: flex;
             justify-content: space-between;
@@ -142,16 +145,25 @@
 
         .ecg-date {
             font-size: 11px;
-            color: rgba(220, 235, 255, 0.6);
+            color: rgba(220, 235, 255, 0.65);
         }
 
         .ecg-sub {
             display: flex;
+            flex-wrap: wrap;
             align-items: center;
-            gap: 6px;
+            gap: 8px;
             font-size: 11px;
             color: #ff4b6e;
-            margin-top: 2px;
+            margin-top: 3px;
+        }
+
+        .ecg-range-pill {
+            color: #9be7ff;
+            font-size: 10px;
+            background: rgba(0, 242, 254, 0.08);
+            padding: 1px 6px;
+            border-radius: 4px;
         }
 
         .ecg-heart-icon {
@@ -166,18 +178,16 @@
             100% { transform: scale(1); }
         }
 
-        /* 🌸 SVG波形グラフ表示エリア */
         .ecg-graph-container {
             width: 100%;
             height: 85px;
-            background: rgba(0, 0, 0, 0.4);
+            background: rgba(0, 0, 0, 0.45);
             border: 1px solid rgba(255, 255, 255, 0.1);
             border-radius: 6px;
             position: relative;
             overflow: hidden;
         }
 
-        /* 縦のグリッド線 */
         .ecg-grid {
             position: absolute;
             top: 0; left: 0; width: 100%; height: 100%;
@@ -200,458 +210,570 @@
             filter: drop-shadow(0 0 3px rgba(255, 59, 48, 0.8));
         }
 
-        /* 🌸 体重ログ用のスタイリング */
-.weight-box {
-    height: 230px !important; /* 少し高さを確保 */
-    border-color: rgba(255, 119, 0, 0.3) !important;
-}
-
-.weight-box:hover {
-    border-color: rgba(255, 119, 0, 0.6) !important;
-    box-shadow: 0 0 20px rgba(255, 119, 0, 0.2), inset 0 0 10px rgba(0, 0, 0, 0.5) !important;
-}
-
-.weight-box::before,
-.weight-box::after {
-    border-color: #ff7700 !important; /* サイバーオレンジ */
-}
-
-.weight-sub-info {
-    margin-top: 4px;
-}
-
-.weight-main-val {
-    display: flex;
-    align-items: baseline;
-    gap: 4px;
-}
-
-.weight-num {
-    font-size: 20px;
-    font-weight: bold;
-    color: #ff7700;
-}
-
-.weight-unit {
-    font-size: 12px;
-    color: #ffaa00;
-}
-
-.weight-target {
-    font-size: 10px;
-    color: rgba(220, 235, 255, 0.5);
-    margin-left: 6px;
-}
-
-.weight-cal-info {
-    font-size: 10px;
-    color: #ffaa00;
-    margin-top: 2px;
-}
-
-/* 棒グラフコンテナ */
-.weight-graph-container {
-    width: 100%;
-    height: 130px;
-    background: rgba(0, 0, 0, 0.4);
-    border: 1px solid rgba(255, 119, 0, 0.15);
-    border-radius: 6px;
-    position: relative;
-    padding: 8px 12px 4px 12px;
-    box-sizing: border-box;
-}
-
-.weight-grid-line {
-    position: absolute;
-    top: 50%; left: 0; width: 100%;
-    border-top: 1px dashed rgba(255, 255, 255, 0.1);
-    pointer-events: none;
-}
-
-.weight-bars-flex {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    height: 100%;
-    width: 100%;
-}
-
-.weight-bar-col {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    height: 100%;
-    width: 12%;
-}
-
-.weight-bar-wrapper {
-    flex-grow: 1;
-    width: 100%;
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-}
-
-.weight-bar {
-    width: 100%;
-    max-width: 18px;
-    background: linear-gradient(180deg, #ff8c00 0%, #ff3b00 100%);
-    border-radius: 2px 2px 0 0;
-    box-shadow: 0 0 6px rgba(255, 119, 0, 0.6);
-    transition: height 0.5s ease;
-}
-
-.weight-bar-day {
-    font-size: 9px;
-    color: rgba(220, 235, 255, 0.5);
-    margin-top: 4px;
-}
-
-/* 🌸 睡眠ログ用のスタイリング（ディープパープル/ブルー） */
-.sleep-box {
-    height: 230px !important;
-    border-color: rgba(94, 92, 230, 0.4) !important;
-}
-
-.sleep-box:hover {
-    border-color: rgba(140, 120, 255, 0.7) !important;
-    box-shadow: 0 0 20px rgba(94, 92, 230, 0.25), inset 0 0 10px rgba(0, 0, 0, 0.5) !important;
-}
-
-.sleep-box::before,
-.sleep-box::after {
-    border-color: #7d7aff !important; /* ナイトブルーパープル */
-}
-
-.sleep-sub-info {
-    margin-top: 4px;
-}
-
-.sleep-main-val {
-    display: flex;
-    align-items: baseline;
-    gap: 8px;
-}
-
-.sleep-num {
-    font-size: 19px;
-    font-weight: bold;
-    color: #9d9bff;
-}
-
-.sleep-note {
-    font-size: 10px;
-    color: rgba(255, 180, 180, 0.7);
-}
-
-/* 睡眠グラフエリア */
-.sleep-graph-container {
-    width: 100%;
-    height: 130px;
-    background: rgba(5, 5, 20, 0.6);
-    border: 1px solid rgba(94, 92, 230, 0.2);
-    border-radius: 6px;
-    position: relative;
-    padding: 6px 12px 4px 12px;
-    box-sizing: border-box;
-}
-
-.sleep-grid-lines {
-    position: absolute;
-    top: 0; left: 0; width: 100%; height: 100%;
-    display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 4px 6px;
-    box-sizing: border-box;
-    pointer-events: none;
-    font-size: 8px;
-    color: rgba(255, 255, 255, 0.15);
-}
-
-.sleep-bars-flex {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-end;
-    height: 100%;
-    width: 100%;
-}
-
-.sleep-bar-col {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    height: 100%;
-    width: 12%;
-}
-
-.sleep-bar-wrapper {
-    position: relative;
-    flex-grow: 1;
-    width: 100%;
-}
-
-.sleep-block {
-    position: absolute;
-    left: 10%;
-    width: 80%;
-    border-radius: 3px;
-    box-shadow: 0 0 8px rgba(125, 122, 255, 0.5);
-}
-
-.sleep-bar-day {
-    font-size: 9px;
-    color: rgba(220, 235, 255, 0.5);
-    margin-top: 4px;
-}
-
- .gallery {
-            display: grid; grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
-            gap: 15px; margin-left: 20px ; margin-right: 40px; padding: 15px;
-            border: 1px solid rgba(0, 242, 254, 0.15); background: rgba(255, 255, 255, 0.02);
+        /* 🌸 アクティブエネルギー＆歩数/距離BOX（サイバーオレンジ） */
+        .weight-box {
+            height: 235px !important;
+            border-color: rgba(255, 119, 0, 0.35) !important;
         }
-        /* アイコンリンクの基本設定と光の魔法 */
+
+        .weight-box:hover {
+            border-color: rgba(255, 119, 0, 0.65) !important;
+            box-shadow: 0 0 20px rgba(255, 119, 0, 0.2), inset 0 0 10px rgba(0, 0, 0, 0.5) !important;
+        }
+
+        .weight-box::before,
+        .weight-box::after {
+            border-color: #ff7700 !important;
+        }
+
+        .weight-sub-info {
+            margin-top: 4px;
+        }
+
+        .weight-main-val {
+            display: flex;
+            align-items: baseline;
+            gap: 4px;
+            flex-wrap: wrap;
+        }
+
+        .weight-num {
+            font-size: 20px;
+            font-weight: bold;
+            color: #ff7700;
+        }
+
+        .weight-unit {
+            font-size: 12px;
+            color: #ffaa00;
+        }
+
+        .weight-target {
+            font-size: 10px;
+            color: rgba(220, 235, 255, 0.65);
+            margin-left: 6px;
+        }
+
+        .weight-cal-info {
+            font-size: 10px;
+            color: #ffaa00;
+            margin-top: 3px;
+        }
+
+        .weight-graph-container {
+            width: 100%;
+            height: 125px;
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid rgba(255, 119, 0, 0.18);
+            border-radius: 6px;
+            position: relative;
+            padding: 8px 12px 4px 12px;
+            box-sizing: border-box;
+        }
+
+        .weight-grid-line {
+            position: absolute;
+            top: 50%; left: 0; width: 100%;
+            border-top: 1px dashed rgba(255, 255, 255, 0.1);
+            pointer-events: none;
+        }
+
+        .weight-bars-flex {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            height: 100%;
+            width: 100%;
+        }
+
+        .weight-bar-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100%;
+            width: 12%;
+        }
+
+        .weight-bar-wrapper {
+            flex-grow: 1;
+            width: 100%;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .weight-bar {
+            width: 100%;
+            max-width: 18px;
+            background: linear-gradient(180deg, #ff8c00 0%, #ff3b00 100%);
+            border-radius: 2px 2px 0 0;
+            box-shadow: 0 0 6px rgba(255, 119, 0, 0.6);
+            transition: height 0.5s ease;
+        }
+
+        .weight-bar-day {
+            font-size: 9px;
+            color: rgba(220, 235, 255, 0.6);
+            margin-top: 4px;
+        }
+
+        /* 🌸 睡眠ログBOX（ディープパープル/ブルー） */
+        .sleep-box {
+            height: 225px !important;
+            border-color: rgba(94, 92, 230, 0.4) !important;
+        }
+
+        .sleep-box:hover {
+            border-color: rgba(140, 120, 255, 0.7) !important;
+            box-shadow: 0 0 20px rgba(94, 92, 230, 0.25), inset 0 0 10px rgba(0, 0, 0, 0.5) !important;
+        }
+
+        .sleep-box::before,
+        .sleep-box::after {
+            border-color: #7d7aff !important;
+        }
+
+        .sleep-sub-info {
+            margin-top: 4px;
+        }
+
+        .sleep-main-val {
+            display: flex;
+            align-items: baseline;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .sleep-num {
+            font-size: 19px;
+            font-weight: bold;
+            color: #9d9bff;
+        }
+
+        .sleep-note {
+            font-size: 10px;
+            color: rgba(220, 235, 255, 0.7);
+        }
+
+        .sleep-graph-container {
+            width: 100%;
+            height: 125px;
+            background: rgba(5, 5, 20, 0.65);
+            border: 1px solid rgba(94, 92, 230, 0.25);
+            border-radius: 6px;
+            position: relative;
+            padding: 6px 12px 4px 12px;
+            box-sizing: border-box;
+        }
+
+        .sleep-bars-flex {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            height: 100%;
+            width: 100%;
+        }
+
+        .sleep-bar-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            height: 100%;
+            width: 12%;
+        }
+
+        .sleep-bar-wrapper {
+            flex-grow: 1;
+            width: 100%;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+        }
+
+        .sleep-bar {
+            width: 100%;
+            max-width: 18px;
+            background: linear-gradient(180deg, #9d9bff 0%, #5e5ce6 100%);
+            border-radius: 2px 2px 0 0;
+            box-shadow: 0 0 8px rgba(125, 122, 255, 0.5);
+            transition: height 0.5s ease;
+        }
+
+        .sleep-bar-day {
+            font-size: 9px;
+            color: rgba(220, 235, 255, 0.6);
+            margin-top: 4px;
+        }
+
+        /* アイコンギャラリー＆SAO枠 */
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(60px, 1fr));
+            gap: 15px;
+            margin-left: 20px;
+            margin-right: 20px;
+            padding: 15px;
+            border: 1px solid rgba(0, 242, 254, 0.15);
+            background: rgba(255, 255, 255, 0.02);
+        }
+
         .icon-link img {
-            width: 55px; height: 55px; object-fit: cover;
-            border: 1px solid rgba(0, 242, 254, 0.3); 
+            width: 55px;
+            height: 55px;
+            object-fit: cover;
+            border: 1px solid rgba(0, 242, 254, 0.3);
             border-radius: 4px;
-            transition: all 0.3s ease; /* 変化をなめらかにする魔法  */
+            transition: all 0.3s ease;
             cursor: pointer;
         }
 
-        /*  マウスを乗せた時の反応（ホバー） */
         .icon-link img:hover {
-            transform: translateY(-2px); /* 若干上に浮き上がります  */
-            border-color: #00f2fe; /* 縁の色をはっきりさせます  */
-            box-shadow: 0 0 15px rgba(0, 242, 254, 0.8); /* 淵に光を付与します  */
-            filter: brightness(1.2); /* アイコン自体も少し明るくします  */
+            transform: translateY(-2px);
+            border-color: #00f2fe;
+            box-shadow: 0 0 15px rgba(0, 242, 254, 0.8);
+            filter: brightness(1.2);
         }
 
-        /* SAO風のコンテナ枠設定 */
-.sao-video-container {
-    position: relative;
-    max-width: 1200px;
-    margin: 0 auto;
-    padding: 6px; /* 内側の黒い隙間（SAOの二重枠っぽさ） */
-    background: rgba(0, 0, 0, 0.6); /* 半透明のダーク背景 */
-    border: 2px solid #ff7700; /* SAOといえば情熱的なオレンジ、またはサイバーな淡い光 */
-    box-shadow: 0 0 15px rgba(255, 119, 0, 0.4), inset 0 0 10px rgba(255, 119, 0, 0.3);
-    border-radius: 4px;
-    overflow: hidden;
-    box-sizing: border-box;
-}
+        .sao-video-container {
+            position: relative;
+            max-width: 1200px;
+            margin: 0 20px;
+            padding: 6px;
+            background: rgba(0, 0, 0, 0.6);
+            border: 2px solid #ff7700;
+            box-shadow: 0 0 15px rgba(255, 119, 0, 0.4), inset 0 0 10px rgba(255, 119, 0, 0.3);
+            border-radius: 4px;
+            overflow: hidden;
+            box-sizing: border-box;
+        }
 
+        .sao-corner {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            border: 3px solid #ffffff;
+            z-index: 10;
+        }
+        .sao-corner.tl { top: 0; left: 0; border-right: none; border-bottom: none; }
+        .sao-corner.tr { top: 0; right: 0; border-left: none; border-bottom: none; }
+        .sao-corner.bl { bottom: 0; left: 0; border-right: none; border-top: none; }
+        .sao-corner.br { bottom: 0; right: 0; border-left: none; border-top: none; }
 
-/* 四隅の近未来UI風コーナーデコレーション */
-.sao-corner {
-    position: absolute;
-    width: 12px;
-    height: 12px;
-    border: 3px solid #ffffff; /* 輝く角のアクセント */
-    z-index: 10;
-}
-.sao-corner.tl { top: 0; left: 0; border-right: none; border-bottom: none; }
-.sao-corner.tr { top: 0; right: 0; border-left: none; border-bottom: none; }
-.sao-corner.bl { bottom: 0; left: 0; border-right: none; border-top: none; }
-.sao-corner.br { bottom: 0; right: 0; border-left: none; border-top: none; }
+        .sao-movie-content {
+            display: block;
+            width: 100%;
+            height: auto;
+            position: relative;
+            z-index: 1;
+        }
 
-/* 画面を走る、うっすらとしたゴールド・オレンジ風スキャンライン 
-.sao-scanline {
-    position: absolute;
-    top: 0; left: 0; 
-    width: 100%; height: 100%;
-     
-    background: 
-        linear-gradient(rgba(18, 16, 16, 0) 50%, rgba(0, 0, 0, 0.25) 50%), 
-        linear-gradient(90deg, rgba(255, 215, 0, 0.2), rgba(255, 165, 0, 0.1), rgba(218, 165, 32, 0.2));
-    
-    background-size: 100% 4px, 6px 100%;
-    pointer-events: none;
-    
-    z-index: 20 !important; 
-    opacity: 0.6; 
-}*/
+        .sao-link-box {
+            display: block;
+            text-decoration: none;
+            color: inherit;
+            transition: transform 0.3s;
+        }
 
-/* ついでに画像がscanlineを隠さないようにタグを調整 */
-.sao-movie-content {
-    display: block;
-    width: 100%;
-    height: auto;
-    position: relative;
-    z-index: 1; /* scanlineより下にする */
-}
-
-
-/* 左上に浮かぶUI風のステータスタグ */
-.sao-tag {
-    position: absolute;
-    top: 10px;
-    left: 15px;
-    background: #ff7700;
-    color: #ffffff;
-    font-family: 'Courier New', Courier, monospace;
-    font-size: 10px;
-    font-weight: bold;
-    padding: 2px 6px;
-    border-radius: 2px;
-    letter-spacing: 1px;
-    z-index: 6;
-    box-shadow: 0 0 5px rgba(255, 119, 0, 0.8);
-}
-
-/* aタグ化しても崩れないようにするための魔法 */
-.sao-link-box {
-    display: block;        /* インライン要素をブロック化 */
-    text-decoration: none; /* 下線を消す */
-    color: inherit;        /* 色を継承 */
-    transition: transform 0.3s;
-}
-
-/*.sao-link-box:hover {
-    transform: scale(1.02); 
-    border-color: #ffaa00;  
-}*/
-
-/* 念のため画像もリンクに合わせて整理 */
-.sao-link-box .sao-movie-content {
-    pointer-events: none; /* クリック判定を親のaタグに任せる */
-}
-
+        .sao-link-box .sao-movie-content {
+            pointer-events: none;
+        }
     </style>
 </head>
 <body>
 
     <div class="system-banner">
-        HEALTH CHECK SYSTEM β
+        <span>HEALTH CHECK SYSTEM // LIVE</span>
+        <span id="csv-sync-status" class="csv-status">SYNCING health.csv...</span>
     </div>
 
     <div class="container">
- 
-        <!-- 🌸 体重セクション（section-title を使うと綺麗に下に表示されます！） -->
-        <div class="section-title">BODY WEIGHT LOG</div>
-        <!-- 体重表示BOX（オレンジサイバー風） -->
+        <!-- 🌸 アクティブエネルギー＆移動/歩数セクション -->
+        <div class="section-title">ACTIVE ENERGY & MOVEMENT LOG</div>
         <div id="weight-list-container"></div>
 
-        <!-- 🌸 スリーブセクション -->
+        <!-- 🌸 睡眠セクション -->
         <div class="section-title">SLEEP ANALYSIS LOG</div>
         <div id="sleep-list-container"></div>
 
-        <!-- 心電図セクション -->
-        <div class="section-title">ELECTRO-CARDIOGRAM (ECG)</div>
-
-        <!-- 🌸 ここにJavaScriptでBOXが自動生成されます -->
+        <!-- 🌸 心拍数セクション -->
+        <div class="section-title">HEART RATE & ECG LOG</div>
         <div id="ecg-list-container"></div>
-
-        <br> 
-
     </div>
 
-    <div class="ｍedication-title">ONLINE CONSULTATIONS & MEDICATION</div>
-
+    <div class="medication-title">ONLINE CONSULTATIONS & MEDICATION</div>
     <div class="gallery">
-                <a href="https://clinic.dmm.com/" target="_blank" class="icon-link play-sound" data-sound="click">
-                    <img src="https://socrarius-tool.com/health/icon1.png">
-                </a>
-                <a href="https://estore.nicho.co.jp/" target="_blank" class="icon-link play-sound" data-sound="click">
-                    <img src="https://socrarius-tool.com/health/icon2.png">
-                </a>
-                <a href="https://net-kusuri.com/" target="_blank" class="icon-link play-sound" data-sound="click">
-                    <img src="https://socrarius-tool.com/health/icon3.png">
-                </a>
-                <a href="https://goo-med.com/" target="_blank" class="icon-link play-sound" data-sound="click">
-                    <img src="https://socrarius-tool.com/health/icon4.png">
-                </a>
-                <a href="https://www.amazon.co.jp/" target="_blank" class="icon-link play-sound" data-sound="click">
-                    <img src="https://socrarius-tool.com/health/icon5.png">
-                </a>
-                <a href="https://shopping.yahoo.co.jp/" target="_blank" class="icon-link play-sound" data-sound="click">
-                    <img src="https://socrarius-tool.com/health/icon6.png">
-                </a>
-            </div>
+        <a href="https://clinic.dmm.com/" target="_blank" class="icon-link play-sound" data-sound="click">
+            <img src="https://socrarius-tool.com/health/icon1.png" alt="icon1">
+        </a>
+        <a href="https://estore.nicho.co.jp/" target="_blank" class="icon-link play-sound" data-sound="click">
+            <img src="https://socrarius-tool.com/health/icon2.png" alt="icon2">
+        </a>
+        <a href="https://net-kusuri.com/" target="_blank" class="icon-link play-sound" data-sound="click">
+            <img src="https://socrarius-tool.com/health/icon3.png" alt="icon3">
+        </a>
+        <a href="https://goo-med.com/" target="_blank" class="icon-link play-sound" data-sound="click">
+            <img src="https://socrarius-tool.com/health/icon4.png" alt="icon4">
+        </a>
+        <a href="https://www.amazon.co.jp/" target="_blank" class="icon-link play-sound" data-sound="click">
+            <img src="https://socrarius-tool.com/health/icon5.png" alt="icon5">
+        </a>
+        <a href="https://shopping.yahoo.co.jp/" target="_blank" class="icon-link play-sound" data-sound="click">
+            <img src="https://socrarius-tool.com/health/icon6.png" alt="icon6">
+        </a>
+    </div>
 
+    <br><br>
 
-<br><br>
-
-    <!-- 💫AI病院への扉うを設置する魔法💫 -->
-    <div class="ｍedication-title">Artificial Intelligence Hospitals</div>
-
-        <a href="https://socrarius-tool.com/Hospitals/" 
-        target="_blank" rel="noopener" 
-        class="sao-video-container sao-link-box play-sound" data-sound="magic">
-    
+    <div class="medication-title">Artificial Intelligence Hospitals</div>
+    <a href="https://socrarius-tool.com/Hospitals/" target="_blank" rel="noopener"
+       class="sao-video-container sao-link-box play-sound" data-sound="magic">
         <div class="sao-corner tl"></div>
         <div class="sao-corner tr"></div>
         <div class="sao-corner bl"></div>
         <div class="sao-corner br"></div>
-        <div class="sao-scanline"></div>
-        <img src="https://socrarius-tool.com/Hospitals/nurse.webp" class="sao-movie-content">  
-        </a>
+        <img src="https://socrarius-tool.com/Hospitals/nurse.webp" class="sao-movie-content" alt="AI Hospitals">
+    </a>
 
-        <br><br>
+    <br><br>
 
-    <!-- 💫自分のhyperrateの心拍数確認ページに飛ぶ魔法（これでサイトが落ちてるかシステムの問題かの判別がすぐつく💫 -->
-    <div class="ｍedication-title">MY HYPERATE PAGE</div><!--Thanks, Brainbuxx UG (haftungsbeschränkt) & Co. KG.-->
-
-        <a href="https://app.hyperate.io/animation/79/D3994" 
-        target="_blank" rel="noopener" 
-        class="sao-video-container sao-link-box play-sound" data-sound="click">
-    
+    <div class="medication-title">MY HYPERATE PAGE</div>
+    <a href="https://app.hyperate.io/animation/79/D3994" target="_blank" rel="noopener"
+       class="sao-video-container sao-link-box play-sound" data-sound="click">
         <div class="sao-corner tl"></div>
         <div class="sao-corner tr"></div>
         <div class="sao-corner bl"></div>
         <div class="sao-corner br"></div>
-        <div class="sao-scanline"></div>
-        <img src="https://socrarius-tool.com/health/hyperrate.webp" class="sao-movie-content">  
-        </a>
+        <img src="https://socrarius-tool.com/health/hyperrate.webp" class="sao-movie-content" alt="Hyperate">
+    </a>
 
-        <br><br>
-
+    <br><br>
 
     <script>
-    // 🌸 1. 波形データの定義（タイプ別にグラフの形を固定！）
+    // 🌸 同じGitHubリポジトリ内の health.csv を参照（raw URLにする場合はここを書き換え）
+    const HEALTH_CSV_URL = "./health.csv";
+
+    // フォールバック用初期データ（CSV取得に失敗した時だけ使用）
+    const FALLBACK_CSV = `日付,平均心拍(bpm),最低心拍(bpm),最高心拍(bpm),歩数,歩行・走行距離(m),エクササイズ(分),アクティブエネルギー(kcal),睡眠(分)
+2026-12-02,98,78,153,139,91,,208,
+2026-12-03,101,71,146,94,68,1,33,
+2026-12-04,95,70,142,76,49,,288,
+2026-12-05,143,127,153,,,,3,
+2026-12-06,102,81,154,105,74,,180,
+2026-12-07,101,72,142,195,128,1,169,73
+2026-12-08,119,112,142,,,,8,`;
+
+    // 🌸 心電図SVGパターン
     const ECG_PATTERNS = {
         1: {
-            title: "洞調律",
+            label: "通常〜やや高心拍",
             path: "M 0 50 L 15 50 Q 20 48 23 50 L 27 50 L 30 58 L 35 12 L 40 68 L 43 50 L 52 50 Q 60 40 68 50 L 85 50 L 100 50 L 105 50 Q 110 48 113 50 L 117 50 L 120 58 L 125 12 L 130 68 L 133 50 L 142 50 Q 150 40 158 50 L 175 50 L 190 50 L 195 50 Q 200 48 203 50 L 207 50 L 210 58 L 215 12 L 220 68 L 223 50 L 232 50 Q 240 40 248 50 L 265 50 L 280 50 L 285 50 Q 290 48 293 50 L 297 50 L 300 58 L 305 12 L 310 68 L 313 50 L 322 50 Q 330 40 338 50 L 360 50"
         },
         2: {
-            title: "高心拍数",
+            label: "高心拍レンジ",
             path: "M 0 65 L 12 10 L 18 75 L 25 40 L 32 60 L 40 50 L 50 68 L 58 20 L 65 78 L 78 45 L 85 60 L 95 30 L 105 12 L 115 55 L 125 78 L 135 60 L 145 78 L 155 70 L 165 25 L 172 75 L 180 50 L 190 78 L 198 30 L 205 65 L 212 55 L 220 20 L 228 78 L 238 60 L 248 70 L 255 35 L 262 80 L 270 50 L 280 75 L 290 20 L 298 78 L 310 50 L 325 75 L 335 15 L 345 78 L 360 50"
-        },
-        3: {
-            title: "未定（予備）",
-            path: "M 0 50 L 360 50" // 今はまっすぐな直線（今後波形を追加できます！）
         }
     };
 
-    // 🌸🌸🌸 2. ケンくんが書き換える記録データ（ここを自由に追加・変更するだけ！）🌸🌸🌸　🪐現状はβの手打ち記録　いつかウェアラブルと連動させたい🪐
-    const myEcgRecords = [
-        { type: 1, bpm: 99,  date: "今日 14:32" },
-        { type: 2, bpm: 126, date: "25/12/31 19:53" },
-        { type: 2, bpm: 122, date: "25/12/5 9:09" }
-        // 💡 今後記録が増えたらここに `{ type: 1, bpm: 85, date: "26/01/10 10:00" },` のように足すだけ！
-    ];
+    function toNum(val) {
+        if (val === undefined || val === null) return null;
+        const trimmed = String(val).trim();
+        if (trimmed === "" || trimmed === "-") return null;
+        const n = Number(trimmed);
+        return Number.isFinite(n) ? n : null;
+    }
 
-    // 🌸 3. 自動描画プログラム（HTML要素を組み立てて描画！）
-    function renderEcgList() {
+    function formatShortDate(dateStr) {
+        // "2026-12-08" -> "12/08"
+        const parts = dateStr.split("-");
+        if (parts.length === 3) return `${parts[1]}/${parts[2]}`;
+        return dateStr;
+    }
+
+    function formatMinutesToHM(mins) {
+        if (mins === null || mins === undefined) return "未計測";
+        const h = Math.floor(mins / 60);
+        const m = Math.round(mins % 60);
+        return h > 0 ? `${h}時間${m}分` : `${m}分`;
+    }
+
+    // 🌸 CSVテキストをレコード配列に変換
+    function parseHealthCsv(csvText) {
+        const lines = csvText
+            .split(/\r?\n/)
+            .map(line => line.trim())
+            .filter(line => line.length > 0);
+
+        if (lines.length <= 1) return [];
+
+        // 1行目はヘッダー
+        const rows = lines.slice(1);
+        return rows.map(line => {
+            const cols = line.split(",");
+            return {
+                date: (cols[0] || "").trim(),
+                avgHr: toNum(cols[1]),
+                minHr: toNum(cols[2]),
+                maxHr: toNum(cols[3]),
+                steps: toNum(cols[4]),
+                distanceM: toNum(cols[5]),
+                exerciseMin: toNum(cols[6]),
+                activeKcal: toNum(cols[7]),
+                sleepMin: toNum(cols[8])
+            };
+        }).filter(r => r.date !== "");
+    }
+
+    // 🌸 アクティブエネルギー＆歩数/距離BOX描画（直近7日分）
+    function renderEnergyAndMovement(records) {
+        const container = document.getElementById("weight-list-container");
+        if (!container) return;
+
+        const recent = records.slice(-7);
+        if (recent.length === 0) {
+            container.innerHTML = `<div class="image-display-box weight-box">データなし</div>`;
+            return;
+        }
+
+        const latest = recent[recent.length - 1];
+        const first = recent[0];
+
+        const kcalVals = recent.map(r => r.activeKcal ?? 0);
+        const maxKcal = Math.max(...kcalVals, 100);
+        const avgKcal = Math.round(kcalVals.reduce((a, b) => a + b, 0) / recent.length);
+
+        const totalSteps = recent.reduce((acc, r) => acc + (r.steps ?? 0), 0);
+        const totalDist = recent.reduce((acc, r) => acc + (r.distanceM ?? 0), 0);
+        const totalEx = recent.reduce((acc, r) => acc + (r.exerciseMin ?? 0), 0);
+
+        const barsHtml = recent.map(r => {
+            const val = r.activeKcal ?? 0;
+            const pct = Math.min(Math.round((val / maxKcal) * 100), 100);
+            return `
+                <div class="weight-bar-col">
+                    <div class="weight-bar-wrapper">
+                        <div class="weight-bar" style="height: ${pct}%;" title="${r.date}: ${val} kcal"></div>
+                    </div>
+                    <span class="weight-bar-day">${formatShortDate(r.date)}</span>
+                </div>
+            `;
+        }).join("");
+
+        const dateRangeText = recent.length > 1
+            ? `${first.date} 〜 ${latest.date}`
+            : latest.date;
+
+        const latestKcalText = latest.activeKcal !== null ? latest.activeKcal : "-";
+
+        container.innerHTML = `
+            <div class="image-display-box weight-box">
+                <div>
+                    <div class="ecg-header">
+                        <span>ACTIVE ENERGY (LATEST)</span>
+                        <span class="ecg-date">${dateRangeText}</span>
+                    </div>
+                    <div class="weight-sub-info">
+                        <div class="weight-main-val">
+                            <span class="weight-num">${latestKcalText}</span>
+                            <span class="weight-unit">kcal</span>
+                            <span class="weight-target">(7日平均: ${avgKcal} kcal/日 / 運動 ${totalEx}分)</span>
+                        </div>
+                        <div class="weight-cal-info">
+                            👣 7日合計: ${totalSteps.toLocaleString()} 歩 / ${totalDist.toLocaleString()} m
+                        </div>
+                    </div>
+                </div>
+                <div class="weight-graph-container">
+                    <div class="weight-grid-line"></div>
+                    <div class="weight-bars-flex">
+                        ${barsHtml}
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    // 🌸 睡眠ログBOX描画（直近7日分）
+    function renderSleepCsv(records) {
+        const container = document.getElementById("sleep-list-container");
+        if (!container) return;
+
+        const recent = records.slice(-7);
+        if (recent.length === 0) return;
+
+        const sleepOnly = recent.map(r => r.sleepMin).filter(v => v !== null);
+        const avgSleepMin = sleepOnly.length > 0
+            ? Math.round(sleepOnly.reduce((a, b) => a + b, 0) / sleepOnly.length)
+            : null;
+
+        const maxSleep = Math.max(...recent.map(r => r.sleepMin ?? 0), 120);
+
+        const barsHtml = recent.map(r => {
+            const val = r.sleepMin ?? 0;
+            const pct = val > 0 ? Math.max(Math.min(Math.round((val / maxSleep) * 100), 100), 8) : 0;
+            const label = r.sleepMin !== null ? `${r.sleepMin}分` : "未計測";
+            return `
+                <div class="sleep-bar-col">
+                    <div class="sleep-bar-wrapper">
+                        <div class="sleep-bar" style="height: ${pct}%;" title="${r.date}: ${label}"></div>
+                    </div>
+                    <span class="sleep-bar-day">${formatShortDate(r.date)}</span>
+                </div>
+            `;
+        }).join("");
+
+        const latest = recent[recent.length - 1];
+        const first = recent[0];
+        const dateRangeText = recent.length > 1 ? `${first.date} 〜 ${latest.date}` : latest.date;
+
+        container.innerHTML = `
+            <div class="image-display-box sleep-box">
+                <div>
+                    <div class="ecg-header">
+                        <span>SLEEP DURATION</span>
+                        <span class="ecg-date">${dateRangeText}</span>
+                    </div>
+                    <div class="sleep-sub-info">
+                        <div class="sleep-main-val">
+                            <span class="sleep-num">${formatMinutesToHM(avgSleepMin)}</span>
+                            <span class="sleep-note">計測日数: ${sleepOnly.length}/${recent.length}日</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="sleep-graph-container">
+                    <div class="sleep-bars-flex">
+                        ${barsHtml}
+                    </div>
+                </div>
+            </div>
+        `;
+    }
+
+    // 🌸 心拍数BOX描画（直近3日分を新しい順に表示）
+    function renderHeartRateCsv(records) {
         const container = document.getElementById("ecg-list-container");
-        container.innerHTML = ""; // 一旦リセット
+        if (!container) return;
 
-        myEcgRecords.forEach(record => {
-            // typeの数値（1や2）から波形パターンとタイトルを取得
-            const pattern = ECG_PATTERNS[record.type] || ECG_PATTERNS[1];
+        const targetRecords = records.slice(-3).reverse();
+        container.innerHTML = "";
 
-            // BOX要素の組み立て
+        targetRecords.forEach(r => {
+            const bpm = r.avgHr ?? 0;
+            const pattern = bpm >= 115 ? ECG_PATTERNS[2] : ECG_PATTERNS[1];
+            const minText = r.minHr !== null ? r.minHr : "-";
+            const maxText = r.maxHr !== null ? r.maxHr : "-";
+            const avgText = r.avgHr !== null ? `${r.avgHr} bpm` : "未計測";
+
             const box = document.createElement("div");
             box.className = "image-display-box";
             box.innerHTML = `
                 <div>
                     <div class="ecg-header">
-                        <span>${pattern.title}</span>
-                        <span class="ecg-date">${record.date} ›</span>
+                        <span>${pattern.label}</span>
+                        <span class="ecg-date">${r.date}</span>
                     </div>
                     <div class="ecg-sub">
-                        <span class="ecg-heart-icon">❤️</span> 平均拍/分: ${record.bpm}
+                        <span><span class="ecg-heart-icon">❤️</span> 平均: ${avgText}</span>
+                        <span class="ecg-range-pill">MIN ${minText} / MAX ${maxText}</span>
                     </div>
                 </div>
                 <div class="ecg-graph-container">
@@ -665,199 +787,42 @@
         });
     }
 
-    // 画面ロード時に自動実行！
-    renderEcgList();
+    // 🌸 メインのロード＆描画処理
+    async function initHealthSystem() {
+        const statusEl = document.getElementById("csv-sync-status");
+        let csvText = "";
 
-    // 🌸 体重グラフのパターン（1:順調、2:停滞、3:微増などでお好みで選べる！）
-const WEIGHT_PATTERNS = {
-    1: [150, 180, 220, 190, 170, 140, 160], // バランス型
-    2: [120, 250, 310, 210, 190, 140, 145], // 激しい運動・集中型（スクショ再現）
-    3: [100, 110, 105, 120, 115, 110, 105], // 平穏・低活動型
-    4: [200, 220, 240, 210, 230, 250, 260], // 高消費型
-    5: [80, 90, 85, 100, 95, 90, 85]        // 省エネ型
-};
+        try {
+            const bustUrl = `${HEALTH_CSV_URL}${HEALTH_CSV_URL.includes("?") ? "&" : "?"}t=${Date.now()}`;
+            const res = await fetch(bustUrl, { cache: "no-store" });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            csvText = await res.text();
+            if (statusEl) statusEl.textContent = "LIVE: health.csv SYNCED";
+        } catch (err) {
+            console.warn("health.csv fetch fallback:", err);
+            csvText = FALLBACK_CSV;
+            if (statusEl) statusEl.textContent = "FALLBACK / LOCAL MODE";
+        }
 
-// 🌸🌸🌸 ケンくんの体重データ（ここを書き換えて追記していきます！）🌸🌸🌸　🪐現状はβの手打ち測定　いつかウェアラブルと連動させたい🪐
-const myWeightRecords = [
-    { 
-        type: 2, 
-        currentWeight: 73.5, 
-        targetWeight: 58.0, 
-        avgCal: 174, 
-        dateRange: "2026年8月27日〜9月2日",
-        days: ["木", "金", "土", "日", "月", "火", "水"] 
+        const records = parseHealthCsv(csvText);
+        renderEnergyAndMovement(records);
+        renderSleepCsv(records);
+        renderHeartRateCsv(records);
     }
-    // 💡 体重が増減した時はここにデータ項目を追加していくだけ！
-];
 
-// 🌸 体重BOXの描画プログラム
-function renderWeightList() {
-    const container = document.getElementById("weight-list-container");
-    if (!container) return;
-    container.innerHTML = "";
+    initHealthSystem();
 
-    myWeightRecords.forEach(record => {
-        const heights = WEIGHT_PATTERNS[record.type] || WEIGHT_PATTERNS[1];
-        
-        // 7日分の棒グラフHTMLを自動生成
-        let barsHtml = "";
-        const maxHeight = Math.max(...heights, 300); // 基準の高さ
-
-        record.days.forEach((day, index) => {
-            const h = heights[index] || 100;
-            const heightPercent = Math.min(Math.round((h / maxHeight) * 100), 100);
-            
-            barsHtml += `
-                <div class="weight-bar-col">
-                    <div class="weight-bar-wrapper">
-                        <div class="weight-bar" style="height: ${heightPercent}%;"></div>
-                    </div>
-                    <span class="weight-bar-day">${day}</span>
-                </div>
-            `;
-        });
-
-        // 差分の計算（目標まであと何kgか）
-        const diff = (record.currentWeight - record.targetWeight).toFixed(1);
-
-        const box = document.createElement("div");
-        box.className = "image-display-box weight-box";
-        box.innerHTML = `
-            <div>
-                <div class="ecg-header">
-                    <span>アクティブエネルギー</span>
-                    <span class="ecg-date">${record.dateRange} ›</span>
-                </div>
-                <div class="weight-sub-info">
-                    <div class="weight-main-val">
-                        <span class="weight-num">${record.currentWeight}</span><span class="weight-unit">kg</span>
-                        <span class="weight-target">(目標: ${record.targetWeight}kg / 残り ${diff}kg)</span>
-                    </div>
-                    <div class="weight-cal-info">
-                        🔥 平均 ${record.avgCal} kcal/日
-                    </div>
-                </div>
-            </div>
-            <div class="weight-graph-container">
-                <div class="weight-grid-line"></div>
-                <div class="weight-bars-flex">
-                    ${barsHtml}
-                </div>
-            </div>
-        `;
-        container.appendChild(box);
-    });
-}
-
-// 実行！
-renderWeightList();
-
-// 🌸 睡眠グラフのパターン（1:超人モード[スクショ再現]、2:標準睡眠、3:ショートスリーパー等）
-const SLEEP_PATTERNS = {
-    1: { // スクショ再現：飛び飛びの極短睡眠
-        blocks: [
-            { dayIdx: 0, startTop: 50, height: 18, color: "#5e5ce6" }, // 木曜のお昼寝
-            { dayIdx: 6, startTop: 65, height: 12, color: "#ac8eef" }  // 水曜の短時間
-        ]
-    },
-    2: { // しっかり睡眠パターン（1日6〜7時間）
-        blocks: [
-            { dayIdx: 0, startTop: 15, height: 50, color: "#5e5ce6" },
-            { dayIdx: 1, startTop: 20, height: 45, color: "#5e5ce6" },
-            { dayIdx: 2, startTop: 10, height: 55, color: "#5e5ce6" },
-            { dayIdx: 3, startTop: 25, height: 40, color: "#5e5ce6" },
-            { dayIdx: 4, startTop: 18, height: 48, color: "#5e5ce6" },
-            { dayIdx: 5, startTop: 15, height: 52, color: "#5e5ce6" },
-            { dayIdx: 6, startTop: 22, height: 42, color: "#5e5ce6" }
-        ]
-    }
-};
-
-// 🌸🌸🌸 ケンくんの睡眠データ（ここを書き換えて記録！）🌸🌸🌸　🪐現状はβの手打ち測定　いつかウェアラブルと連動させたい🪐
-const mySleepRecords = [
-    { 
-        type: 1, 
-        avgHours: "1時間48分", 
-        dateRange: "2026年8月20日〜26日",
-        scheduleNext: "22:30",
-        scheduleWake: "7:00",
-        days: ["木", "金", "土", "日", "月", "火", "水"] 
-    }
-];
-
-// 🌸 睡眠BOXの描画プログラム
-function renderSleepList() {
-    const container = document.getElementById("sleep-list-container");
-    if (!container) return;
-    container.innerHTML = "";
-
-    mySleepRecords.forEach(record => {
-        const patternData = SLEEP_PATTERNS[record.type] || SLEEP_PATTERNS[1];
-        
-        // 7日分の列グリッド生成
-        let colsHtml = "";
-        record.days.forEach((day, index) => {
-            // この日に該当するブロックを探す
-            const dayBlocks = patternData.blocks.filter(b => b.dayIdx === index);
-            let blocksInner = "";
-
-            dayBlocks.forEach(b => {
-                blocksInner += `<div class="sleep-block" style="top: ${b.startTop}%; height: ${b.height}%; background: ${b.color};"></div>`;
-            });
-
-            colsHtml += `
-                <div class="sleep-bar-col">
-                    <div class="sleep-bar-wrapper">
-                        ${blocksInner}
-                    </div>
-                    <span class="sleep-bar-day">${day}</span>
-                </div>
-            `;
-        });
-
-        const box = document.createElement("div");
-        box.className = "image-display-box sleep-box";
-        box.innerHTML = `
-            <div>
-                <div class="ecg-header">
-                    <span>睡眠時間 (平均)</span>
-                    <span class="ecg-date">${record.dateRange} ›</span>
-                </div>
-                <div class="sleep-sub-info">
-                    <div class="sleep-main-val">
-                        <span class="sleep-num">${record.avgHours}</span>
-                        <span class="sleep-note">⚠️ Watch充電中のため昼寝のみ計測</span>
-                    </div>
-                </div>
-            </div>
-            <div class="sleep-graph-container">
-                <div class="sleep-grid-lines">
-                    <span>0:00</span>
-                    <span>12:00</span>
-                </div>
-                <div class="sleep-bars-flex">
-                    ${colsHtml}
-                </div>
-            </div>
-        `;
-        container.appendChild(box);
-    });
-}
-
-// 実行！
-renderSleepList();
-
-//3. 音を鳴らすJavaScript（HTMLを増やしてもこのまま共通で使える）
+    // 🌸 効果音再生処理
     const soundLinks = document.querySelectorAll('.play-sound');
     soundLinks.forEach(link => {
-    link.addEventListener('click', () => {
-    const soundId = link.getAttribute('data-sound');
-    const audio = document.getElementById(soundId);
-    if (audio) {
-    audio.currentTime = 0;
-    audio.play().catch(e => console.log("Audio play blocked:", e));
-    }
-    });
+        link.addEventListener('click', () => {
+            const soundId = link.getAttribute('data-sound');
+            const audio = document.getElementById(soundId);
+            if (audio) {
+                audio.currentTime = 0;
+                audio.play().catch(e => console.log("Audio play blocked:", e));
+            }
+        });
     });
     </script>
 </body>
