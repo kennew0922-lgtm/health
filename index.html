@@ -855,8 +855,8 @@ function renderHeartRateCsv(records) {
 });
 }
 
-    // 🌸 メインのロード＆描画処理
-    async function initHealthSystem() {
+    // 🌸 メインのロード＆描画処理　CSV不要になったけど念のため残しておく
+    /*async function initHealthSystem() {
         const statusEl = document.getElementById("csv-sync-status");
         let csvText = "";
 
@@ -873,6 +873,75 @@ function renderHeartRateCsv(records) {
         }
 
         const records = parseHealthCsv(csvText);
+        renderMeasuredDays(records);
+        renderEnergyAndMovement(records);
+        renderSleepCsv(records);
+        renderHeartRateCsv(records);
+    }
+
+    initHealthSystem();*/
+
+// 🌸 ヘルスケア用GAS WebアプリURL（ここをヘルスケア連携GASの /exec URL に変更してね！）
+    // ※ 今貼ってくれたリフレクト用URLのままでもエラーで落ちず、CSVフォールバックに安全に逃げるよっ♪
+    //　？？？　………………あ～僕がアミちゃんに渡した魔法の名前ミスってた。気遣いか(-_-;)
+    const HEALTH_GAS_URL = "https://script.google.com/macros/s/AKfycbyi_7d9MswY_Uw_5QbjlF09702gcHgPiPbloxmnygOlxXKnEKrqu4GkZAppNXDxhSF3DA/exec";
+
+    // 🌸 GASから返ってきたJSONレコードを、既存の描画関数が読める形に揃える
+    function normalizeGasHealthRecords(rawRecords) {
+        if (!Array.isArray(rawRecords)) return [];
+        return rawRecords.map(r => ({
+            date: String(r.date ?? r["日付"] ?? "").trim(),
+            avgHr: toNum(r.avgHr ?? r.avg_hr ?? r["平均心拍(bpm)"]),
+            minHr: toNum(r.minHr ?? r.min_hr ?? r["最低心拍(bpm)"]),
+            maxHr: toNum(r.maxHr ?? r.max_hr ?? r["最高心拍(bpm)"]),
+            steps: toNum(r.steps ?? r["歩数"]),
+            distanceM: toNum(r.distanceM ?? r.distance_m ?? r["歩行・走行距離(m)"]),
+            exerciseMin: toNum(r.exerciseMin ?? r.exercise_min ?? r["エクササイズ(分)"]),
+            activeKcal: toNum(r.activeKcal ?? r.active_energy ?? r["アクティブエネルギー(kcal)"]),
+            sleepMin: toNum(r.sleepMin ?? r.sleep_min ?? r["睡眠(分)"])
+        })).filter(r => r.date !== "");
+    }
+
+    // 🌸 メインのロード＆描画処理（GAS優先 → ダメなら health.csv → それでもダメなら FALLBACK_CSV）
+    async function initHealthSystem() {
+        const statusEl = document.getElementById("csv-sync-status");
+        let records = [];
+
+        // 1. まずGASから最新データ取得を試みる
+        if (HEALTH_GAS_URL && HEALTH_GAS_URL.startsWith("http")) {
+            try {
+                const sep = HEALTH_GAS_URL.includes("?") ? "&" : "?";
+                const res = await fetch(`${HEALTH_GAS_URL}${sep}t=${Date.now()}`, { cache: "no-store" });
+                if (!res.ok) throw new Error(`GAS HTTP ${res.status}`);
+                const data = await res.json();
+                if (data && data.ok && Array.isArray(data.records)) {
+                    records = normalizeGasHealthRecords(data.records);
+                    if (records.length > 0 && statusEl) {
+                        statusEl.textContent = "LIVE: GAS SYNCED";
+                    }
+                }
+            } catch (err) {
+                console.warn("GAS fetch fallback to CSV:", err);
+            }
+        }
+
+        // 2. GAS未設定または取得できなかった時は health.csv にフォールバック
+        if (records.length === 0) {
+            let csvText = "";
+            try {
+                const bustUrl = `${HEALTH_CSV_URL}${HEALTH_CSV_URL.includes("?") ? "&" : "?"}t=${Date.now()}`;
+                const res = await fetch(bustUrl, { cache: "no-store" });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                csvText = await res.text();
+                if (statusEl) statusEl.textContent = "LIVE: health.csv SYNCED";
+            } catch (err) {
+                console.warn("health.csv fetch fallback:", err);
+                csvText = FALLBACK_CSV;
+                if (statusEl) statusEl.textContent = "FALLBACK / LOCAL MODE";
+            }
+            records = parseHealthCsv(csvText);
+        }
+
         renderMeasuredDays(records);
         renderEnergyAndMovement(records);
         renderSleepCsv(records);
