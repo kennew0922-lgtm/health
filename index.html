@@ -580,19 +580,8 @@
     <br><br>
 
     <script>
-    
-    // 🌸 同じGitHubリポジトリ内の health.csv を参照（raw URLにする場合はここを書き換え）
-    const HEALTH_CSV_URL = "./health.csv";
-
-    // フォールバック用初期データ（CSV取得に失敗した時だけ使用）
-    const FALLBACK_CSV = `日付,平均心拍(bpm),最低心拍(bpm),最高心拍(bpm),歩数,歩行・走行距離(m),エクササイズ(分),アクティブエネルギー(kcal),睡眠(分)
-2026-12-02,98,78,153,139,91,,208,
-2026-12-03,101,71,146,94,68,1,33,
-2026-12-04,95,70,142,76,49,,288,
-2026-12-05,143,127,153,,,,3,
-2026-12-06,102,81,154,105,74,,180,
-2026-12-07,101,72,142,195,128,1,169,73
-2026-12-08,119,112,142,,,,8,`;
+    // 🌸 GAS連携モード（CSVやダミーには落ちないテスト＆本番仕様）
+    const HEALTH_GAS_URL = "https://script.google.com/macros/s/AKfycbyi_7d9MswY_Uw_5QbjlF09702gcHgPiPbloxmnygOlxXKnEKrqu4GkZAppNXDxhSF3DA/exec";
 
     // 🌸 心電図SVGパターン
     const ECG_PATTERNS = {
@@ -615,8 +604,7 @@
     }
 
     function formatShortDate(dateStr) {
-        // "2026-12-08" -> "12/08"
-        const parts = dateStr.split("-");
+        const parts = String(dateStr).split("-");
         if (parts.length === 3) return `${parts[1]}/${parts[2]}`;
         return dateStr;
     }
@@ -628,53 +616,21 @@
         return h > 0 ? `${h}時間${m}分` : `${m}分`;
     }
 
-    // 🌸 CSVテキストをレコード配列に変換
-    function parseHealthCsv(csvText) {
-        const lines = csvText
-            .split(/\r?\n/)
-            .map(line => line.trim())
-            .filter(line => line.length > 0);
-
-        if (lines.length <= 1) return [];
-
-        // 1行目はヘッダー
-        const rows = lines.slice(1);
-        return rows.map(line => {
-            const cols = line.split(",");
-            return {
-                date: (cols[0] || "").trim(),
-                avgHr: toNum(cols[1]),
-                minHr: toNum(cols[2]),
-                maxHr: toNum(cols[3]),
-                steps: toNum(cols[4]),
-                distanceM: toNum(cols[5]),
-                exerciseMin: toNum(cols[6]),
-                activeKcal: toNum(cols[7]),
-                sleepMin: toNum(cols[8])
-            };
-        }).filter(r => r.date !== "");
-    }
-
-    //測定日追加
+    // 測定日追加
     function renderMeasuredDays(records) {
-    const container = document.getElementById("measured-days-container");
-    if (!container) return;
+        const container = document.getElementById("measured-days-container");
+        if (!container) return;
 
-    const measuredCount = records.filter(r =>
-        [r.avgHr, r.minHr, r.maxHr, r.steps, r.distanceM, r.exerciseMin, r.activeKcal, r.sleepMin]
-            .some(v => v !== null)
-    ).length;
+        const firstDate = records.length > 0 ? records[0].date : "-";
+        const lastDate = records.length > 0 ? records[records.length - 1].date : "-";
 
-    const firstDate = records.length > 0 ? records[0].date : "-";
-    const lastDate = records.length > 0 ? records[records.length - 1].date : "-";
-
-    container.innerHTML = `
-        <div class="image-display-box" style="height: auto; height: 54px;">
-            <div class="ecg-header">
-                <span style="font-size: 16px; color: #ffaa00; font-weight: bold;">測定日数: <span style="font-size: 14px; color: #FFFFFF; font-weight: bold;">${firstDate} 〜 ${lastDate}</span>
+        container.innerHTML = `
+            <div class="image-display-box" style="height: auto; height: 54px;">
+                <div class="ecg-header">
+                    <span style="font-size: 16px; color: #ffaa00; font-weight: bold;">測定日数: <span style="font-size: 14px; color: #FFFFFF; font-weight: bold;">${firstDate} 〜 ${lastDate}</span></span>
+                </div>
             </div>
-        </div>
-    `;
+        `;
     }
 
     // 🌸 アクティブエネルギー＆歩数/距離BOX描画（直近7日分）
@@ -689,8 +645,6 @@
         }
 
         const latest = recent[recent.length - 1];
-        const first = recent[0];
-
         const kcalVals = recent.map(r => r.activeKcal ?? 0);
         const maxKcal = Math.max(...kcalVals, 100);
         const avgKcal = Math.round(kcalVals.reduce((a, b) => a + b, 0) / recent.length);
@@ -712,10 +666,6 @@
             `;
         }).join("");
 
-        const dateRangeText = recent.length > 1
-            ? `${first.date} 〜 ${latest.date}`
-            : latest.date;
-
         const latestKcalText = latest.activeKcal !== null ? latest.activeKcal : "-";
 
         container.innerHTML = `
@@ -723,7 +673,6 @@
                 <div>
                     <div class="ecg-header">
                         <span>ACTIVE ENERGY (LATEST)</span>
-                        <!--<span class="ecg-date">${dateRangeText}</span>-->
                     </div>
                     <div class="weight-sub-info">
                         <div class="weight-main-val">
@@ -775,16 +724,11 @@
             `;
         }).join("");
 
-        const latest = recent[recent.length - 1];
-        const first = recent[0];
-        const dateRangeText = recent.length > 1 ? `${first.date} 〜 ${latest.date}` : latest.date;
-
         container.innerHTML = `
             <div class="image-display-box sleep-box">
                 <div>
                     <div class="ecg-header">
                         <span>SLEEP DURATION</span>
-                        <!--<span class="ecg-date">${dateRangeText}</span>-->
                     </div>
                     <div class="sleep-sub-info">
                         <div class="sleep-main-val">
@@ -802,123 +746,57 @@
         `;
     }
 
-const HIGH_HR_IMAGE = "./High_heart_rate.webp";
-const NORMAL_HR_IMAGE = "./Normal_heart_rate.webp";
-const NOT_MEASURED = "./not_measured.webp";
+    const HIGH_HR_IMAGE = "./High_heart_rate.webp";
+    const NORMAL_HR_IMAGE = "./Normal_heart_rate.webp";
+    const NOT_MEASURED = "./not_measured.webp";
 
-function renderHeartRateCsv(records) {
-    const container = document.getElementById("ecg-list-container");
-    if (!container) return;
+    function renderHeartRateCsv(records) {
+        const container = document.getElementById("ecg-list-container");
+        if (!container) return;
 
-    const targetRecords = records.slice(-7).reverse();
-    container.innerHTML = "";
+        const targetRecords = records.slice(-7).reverse();
+        container.innerHTML = "";
 
-    targetRecords.forEach(r => {
-    const isUnmeasured = r.avgHr === null;
-    const bpm = r.avgHr ?? 0;
-    const isHighHr = !isUnmeasured && bpm >= 115;
+        targetRecords.forEach(r => {
+            const isUnmeasured = r.avgHr === null;
+            const bpm = r.avgHr ?? 0;
+            const isHighHr = !isUnmeasured && bpm >= 115;
 
-    let imgSrc = NORMAL_HR_IMAGE;
-    let statusLabel = "通常心拍";
+            let imgSrc = NORMAL_HR_IMAGE;
+            let statusLabel = "通常心拍";
 
-    if (isUnmeasured) {
-        imgSrc = NOT_MEASURED;
-        statusLabel = "未計測";
-    } else if (isHighHr) {
-        imgSrc = HIGH_HR_IMAGE;
-        statusLabel = "高心拍数";
-    }
+            if (isUnmeasured) {
+                imgSrc = NOT_MEASURED;
+                statusLabel = "未計測";
+            } else if (isHighHr) {
+                imgSrc = HIGH_HR_IMAGE;
+                statusLabel = "高心拍数";
+            }
 
-    const minText = r.minHr !== null ? r.minHr : "-";
-    const maxText = r.maxHr !== null ? r.maxHr : "-";
-    const avgText = !isUnmeasured ? `${r.avgHr} bpm` : "未計測";
+            const minText = r.minHr !== null ? r.minHr : "-";
+            const maxText = r.maxHr !== null ? r.maxHr : "-";
+            const avgText = !isUnmeasured ? `${r.avgHr} bpm` : "未計測";
 
-    const box = document.createElement("div");
-    box.className = "image-display-box";
-    box.innerHTML = `
-        <div>
-            <div class="ecg-header">
-                <span>${statusLabel}</span>
-                <!--<span class="ecg-date">${r.date}</span>-->
-            </div>
-            <div class="ecg-sub">
-                <span><span class="ecg-heart-icon">❤️</span> 平均: ${avgText}</span>
-            </div>
-            <div class="ecg-sub">
-                <span class="ecg-range-pill" style="padding-left: 24px;">MIN ${minText} / MAX ${maxText}</span>
-            </div>
-        </div>
-        <div class="ecg-graph-container">
-            <img src="${imgSrc}" alt="${statusLabel}" class="ecg-anim-img">
-        </div>
-    `;
-    container.appendChild(box);
-});
-}
-
-    // 🌸 メインのロード＆描画処理　CSV不要になったけど念のため残しておく
-    /*async function initHealthSystem() {
-        const statusEl = document.getElementById("csv-sync-status");
-        let csvText = "";
-
-        try {
-            const bustUrl = `${HEALTH_CSV_URL}${HEALTH_CSV_URL.includes("?") ? "&" : "?"}t=${Date.now()}`;
-            const res = await fetch(bustUrl, { cache: "no-store" });
-            if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            csvText = await res.text();
-            if (statusEl) statusEl.textContent = "LIVE: health.csv SYNCED";
-        } catch (err) {
-            console.warn("health.csv fetch fallback:", err);
-            csvText = FALLBACK_CSV;
-            if (statusEl) statusEl.textContent = "FALLBACK / LOCAL MODE";
-        }
-
-        const records = parseHealthCsv(csvText);
-        renderMeasuredDays(records);
-        renderEnergyAndMovement(records);
-        renderSleepCsv(records);
-        renderHeartRateCsv(records);
-    }
-
-    initHealthSystem();*/
-
-// 🌸 ヘルスケア用GAS WebアプリURL（ここをヘルスケア連携GASの /exec URL に変更してね！）
-    // ※ 今貼ってくれたリフレクト用URLのままでもエラーで落ちず、CSVフォールバックに安全に逃げるよっ♪
-    //　？？？　………………あ～僕がアミちゃんに渡した魔法の名前ミスってた。気遣いか(-_-;)
-// 🌸 GAS連携モード（CSVやダミーには落ちないテスト＆本番仕様）
-    const HEALTH_GAS_URL = "https://script.google.com/macros/s/AKfycbyi_7d9MswY_Uw_5QbjlF09702gcHgPiPbloxmnygOlxXKnEKrqu4GkZAppNXDxhSF3DA/exec";
-
-    // 🌸 心電図SVGパターン
-    const ECG_PATTERNS = {
-        1: {
-            label: "通常〜やや高心拍",
-            path: "M 0 50 L 15 50 Q 20 48 23 50 L 27 50 L 30 58 L 35 12 L 40 68 L 43 50 L 52 50 Q 60 40 68 50 L 85 50 L 100 50 L 105 50 Q 110 48 113 50 L 117 50 L 120 58 L 125 12 L 130 68 L 133 50 L 142 50 Q 150 40 158 50 L 175 50 L 190 50 L 195 50 Q 200 48 203 50 L 207 50 L 210 58 L 215 12 L 220 68 L 223 50 L 232 50 Q 240 40 248 50 L 265 50 L 280 50 L 285 50 Q 290 48 293 50 L 297 50 L 300 58 L 305 12 L 310 68 L 313 50 L 322 50 Q 330 40 338 50 L 360 50"
-        },
-        2: {
-            label: "高心拍レンジ",
-            path: "M 0 65 L 12 10 L 18 75 L 25 40 L 32 60 L 40 50 L 50 68 L 58 20 L 65 78 L 78 45 L 85 60 L 95 30 L 105 12 L 115 55 L 125 78 L 135 60 L 145 78 L 155 70 L 165 25 L 172 75 L 180 50 L 190 78 L 198 30 L 205 65 L 212 55 L 220 20 L 228 78 L 238 60 L 248 70 L 255 35 L 262 80 L 270 50 L 280 75 L 290 20 L 298 78 L 310 50 L 325 75 L 335 15 L 345 78 L 360 50"
-        }
-    };
-
-    function toNum(val) {
-        if (val === undefined || val === null) return null;
-        const trimmed = String(val).trim();
-        if (trimmed === "" || trimmed === "-") return null;
-        const n = Number(trimmed);
-        return Number.isFinite(n) ? n : null;
-    }
-
-    function formatShortDate(dateStr) {
-        const parts = String(dateStr).split("-");
-        if (parts.length === 3) return `${parts[1]}/${parts[2]}`;
-        return dateStr;
-    }
-
-    function formatMinutesToHM(mins) {
-        if (mins === null || mins === undefined) return "未計測";
-        const h = Math.floor(mins / 60);
-        const m = Math.round(mins % 60);
-        return h > 0 ? `${h}時間${m}分` : `${m}分`;
+            const box = document.createElement("div");
+            box.className = "image-display-box";
+            box.innerHTML = `
+                <div>
+                    <div class="ecg-header">
+                        <span>${statusLabel}</span>
+                    </div>
+                    <div class="ecg-sub">
+                        <span><span class="ecg-heart-icon">❤️</span> 平均: ${avgText}</span>
+                    </div>
+                    <div class="ecg-sub">
+                        <span class="ecg-range-pill" style="padding-left: 24px;">MIN ${minText} / MAX ${maxText}</span>
+                    </div>
+                </div>
+                <div class="ecg-graph-container">
+                    <img src="${imgSrc}" alt="${statusLabel}" class="ecg-anim-img">
+                </div>
+            `;
+            container.appendChild(box);
+        });
     }
 
     // 🌸 スプレッドシートのレコードが空（0件）の時でもグラフを0表示で描画するための直近7日枠
