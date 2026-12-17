@@ -754,7 +754,8 @@
         const container = document.getElementById("ecg-list-container");
         if (!container) return;
 
-        const targetRecords = records.slice(-7).reverse();
+        // 🌸 直近3日分だけ表示（新しい順）
+        const targetRecords = records.slice(-3).reverse();
         container.innerHTML = "";
 
         targetRecords.forEach(r => {
