@@ -529,6 +529,10 @@
         <!-- 🌸 心拍数セクション -->
         <div class="section-title">HEART RATE & ECG LOG</div>
         <div id="ecg-list-container"></div>
+
+        <!-- 🌸 安静時心拍・HRV・深い睡眠・日光浴セクション -->
+        <div class="section-title">RECOVERY & DAYLIGHT LOG</div>
+        <div id="recovery-list-container"></div>
     </div>
 
     <div class="medication-title">ONLINE CONSULTATIONS & MEDICATION</div>
@@ -614,6 +618,11 @@
         const h = Math.floor(mins / 60);
         const m = Math.round(mins % 60);
         return h > 0 ? `${h}時間${m}分` : `${m}分`;
+    }
+
+    function formatMetric(val, unit = "") {
+        if (val === null || val === undefined) return "-";
+        return unit ? `${val} ${unit}` : String(val);
     }
 
     // 測定日追加
@@ -800,6 +809,35 @@
         });
     }
 
+    // 🌸 安静時心拍・HRV・深い睡眠・日光浴BOX描画（最新日）
+    function renderRecoveryAndDaylight(records) {
+        const container = document.getElementById("recovery-list-container");
+        if (!container) return;
+
+        const latest = records.length > 0 ? records[records.length - 1] : null;
+        if (!latest) {
+            container.innerHTML = `<div class="image-display-box" style="height:auto;">データなし</div>`;
+            return;
+        }
+
+        container.innerHTML = `
+            <div class="image-display-box" style="height:auto; gap:8px;">
+                <div class="ecg-header">
+                    <span>RECOVERY & DAYLIGHT</span>
+                    <span class="ecg-date">${latest.date}</span>
+                </div>
+                <div class="ecg-sub" style="color:#9be7ff;">
+                    <span>RESTING HR: <b>${formatMetric(latest.restingHr, "bpm")}</b></span>
+                    <span>HRV: <b>${formatMetric(latest.hrvMs, "ms")}</b></span>
+                </div>
+                <div class="ecg-sub" style="color:#9d9bff;">
+                    <span>DEEP SLEEP: <b>${formatMetric(latest.deepSleepMin, "分")}</b></span>
+                    <span>DAYLIGHT: <b>${formatMetric(latest.daylightMin, "分")}</b></span>
+                </div>
+            </div>
+        `;
+    }
+
     // 🌸 スプレッドシートのレコードが空（0件）の時でもグラフを0表示で描画するための直近7日枠
     function buildEmptySevenDayRecords() {
         const list = [];
@@ -818,7 +856,11 @@
                 distanceM: 0,
                 exerciseMin: 0,
                 activeKcal: 0,
-                sleepMin: null
+                sleepMin: null,
+                restingHr: null,
+                hrvMs: null,
+                deepSleepMin: null,
+                daylightMin: null
             });
         }
         return list;
@@ -838,7 +880,11 @@
             distanceM: toNum(r.distanceM ?? r.distance_m ?? r["歩行・走行距離(m)"]),
             exerciseMin: toNum(r.exerciseMin ?? r.exercise_min ?? r["エクササイズ(分)"]),
             activeKcal: toNum(r.activeKcal ?? r.active_energy ?? r["アクティブエネルギー(kcal)"]),
-            sleepMin: toNum(r.sleepMin ?? r.sleep_min ?? r["睡眠(分)"])
+            sleepMin: toNum(r.sleepMin ?? r.sleep_min ?? r["睡眠(分)"]),
+            restingHr: toNum(r.restingHr ?? r.resting_hr ?? r["安静時心拍(bpm)"]),
+            hrvMs: toNum(r.hrvMs ?? r.hrv_ms ?? r["HRV(ms)"]),
+            deepSleepMin: toNum(r.deepSleepMin ?? r.deep_sleep_min ?? r["深い睡眠(分)"]),
+            daylightMin: toNum(r.daylightMin ?? r.daylight_min ?? r["日光浴(分)"])
         })).filter(r => r.date !== "");
     }
 
@@ -875,6 +921,7 @@
             renderEnergyAndMovement(records);
             renderSleepCsv(records);
             renderHeartRateCsv(records);
+            renderRecoveryAndDaylight(records);
         } catch (err) {
             console.error("GAS連携エラー:", err);
             if (statusEl) {
